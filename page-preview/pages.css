@@ -1,0 +1,91 @@
+/* Local multipage experiment; the published single-page layout is untouched. */
+html { scroll-behavior: auto; }
+body { min-height: 100svh; }
+.site-header { z-index: 60; }
+.site-header__mark { display: block; }
+.site-header__mark:hover { text-decoration: none; }
+.site-header__mark:focus-visible, .site-nav a:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 6px;
+}
+.site-nav a[aria-current="page"] { color: #1a1a1a; font-weight: 700; }
+.site-nav a:hover { text-decoration: none; }
+.page-main:focus { outline: none; }
+body[data-page="home"] .page-main {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+}
+body[data-page="home"] .hero { width: min(100%, calc(100svh * 1.68)); }
+body[data-page="work"] .works { height: 100svh; min-height: 480px; }
+body[data-page="work"] .project-caption { font-size: clamp(28px, 2.4vw, 40px); }
+body[data-page="work"] .project-caption__description { font-size: clamp(17px, 1.4vw, 21px); }
+
+body[data-page="contact"] { --contact-offset: clamp(118px, 17svh, 180px); }
+body[data-page="contact"] .page-main { padding-top: var(--contact-offset); }
+body[data-page="contact"] .site-footer { margin: 0; --wave-h: clamp(24px, 3vw, 46px); }
+body[data-page="contact"] .site-footer__rise {
+  animation: none;
+  transform: none;
+  min-height: calc(100svh - var(--contact-offset));
+  padding-top: clamp(72px, 9svh, 104px);
+  padding-bottom: 90px;
+  display: flex;
+}
+body[data-page="contact"] .site-footer__inner {
+  flex: 1;
+  justify-content: space-between;
+  gap: 54px;
+}
+body[data-page="contact"] .footer-top { align-items: center; flex-wrap: nowrap; }
+body[data-page="contact"] .footer-identity { width: 56%; gap: 24px; }
+body[data-page="contact"] .footer-headline {
+  min-width: 0;
+  width: 100%;
+  max-width: 16ch;
+  font-size: clamp(42px, 5.6vw, 88px);
+  line-height: 1.02;
+}
+body[data-page="contact"] .footer-columns { width: 32%; }
+body[data-page="contact"] .footer-status { font-size: clamp(12px, 1vw, 16px); letter-spacing: .045em; }
+body[data-page="contact"] .footer-meta { font-size: clamp(11px, .95vw, 15px); }
+
+/* Each layer is a solid SVG silhouette. Only transforms animate, so the
+   browser can composite the wipe without repainting paths or blur filters. */
+.page-wave { position: fixed; inset: 0; z-index: 1000; display: none; overflow: hidden; pointer-events: none; }
+.page-wave__layer { position: absolute; left: -2%; top: -18%; width: 104%; height: 136%; }
+.page-wave__layer--gold { fill: var(--gold); }
+.page-wave__layer--red { fill: var(--red); }
+html.wave-enter .page-wave, html.wave-moving .page-wave { display: block; pointer-events: auto; }
+html.wave-enter .page-wave__layer, html.wave-moving .page-wave__layer { will-change: transform; }
+html.wave-moving .site-header, html.wave-moving main, html.wave-enter .site-header, html.wave-enter main { pointer-events: none; }
+
+@media (max-width: 860px) {
+  .site-header { position: relative; top: auto; padding: max(16px, env(safe-area-inset-top)) 20px 12px; }
+  .site-nav { gap: clamp(12px, 3.4vw, 24px); font-size: 15px; }
+  .site-header__mark .site-header__credit { font-size: 10px; }
+  .site-header__mark > span:last-child { font-size: 16px; }
+  body[data-page="home"] .page-main { display: block; min-height: 0; }
+  body[data-page="home"] .hero { width: 100%; }
+  body[data-page="work"] .site-header { position: absolute; }
+  body[data-page="work"] .works { min-height: 540px; }
+  body[data-page="work"] .project-caption { font-size: 28px; }
+  body[data-page="contact"] { --contact-offset: 36px; }
+  body[data-page="contact"] .page-main { padding-top: var(--contact-offset); }
+  body[data-page="contact"] .site-footer { --wave-h: 32px; }
+  body[data-page="contact"] .site-footer__rise { min-height: calc(100svh - 108px); padding: 64px 24px 84px; }
+  body[data-page="contact"] .site-footer__inner { gap: 48px; }
+  body[data-page="contact"] .footer-top { align-items: flex-start; flex-direction: column; gap: 40px; }
+  body[data-page="contact"] .footer-identity { width: 100%; gap: 20px; }
+  body[data-page="contact"] .footer-headline { max-width: none; font-size: clamp(44px, 11vw, 66px); }
+  body[data-page="contact"] .footer-columns { width: 100%; }
+  body[data-page="contact"] .footer-status { font-size: 12px; padding: 12px 14px; }
+}
+@media (max-width: 360px) {
+  .site-header { padding-inline: 16px; gap: 10px; }
+  .site-nav { gap: 10px; font-size: 14px; }
+  .site-header__mark > span:last-child { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-wave { display: none !important; }
+}

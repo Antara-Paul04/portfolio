@@ -1,0 +1,44 @@
+[
+  {
+    "file": "cafe.jpg",
+    "source": "https://unsplash.com/photos/person-writing-on-white-paper-beside-white-ceramic-mug-on-brown-wooden-table-416H2kuxCTQ",
+    "image_url": "https://images.unsplash.com/photo-1666959285882-a57e9f5eafc7?auto=format&fit=max&w=900&q=85&fm=jpg",
+    "description": "Coffee, a book and a camera on a caf\u00e9 table",
+    "purpose": "Temporary stock photo placeholder; not a personal photo of Antara."
+  },
+  {
+    "file": "doorway.jpg",
+    "source": "https://unsplash.com/photos/a-large-wooden-door-in-a-colorful-building-b2TXfsby-rg",
+    "image_url": "https://images.unsplash.com/photo-1716534134003-ba47907e119b?auto=format&fit=max&w=900&q=85&fm=jpg",
+    "description": "A colourful floral doorway in Jaipur",
+    "purpose": "Temporary stock photo placeholder; not a personal photo of Antara."
+  },
+  {
+    "file": "sketchbook.jpg",
+    "source": "https://unsplash.com/photos/paint-brushes-next-to-drawing-book-and-water-color-palette-VkwRmha1_tI",
+    "image_url": "https://images.unsplash.com/photo-1471666875520-c75081f42081?auto=format&fit=max&w=900&q=85&fm=jpg",
+    "description": "Paintbrushes, watercolours and a sketchbook",
+    "purpose": "Temporary stock photo placeholder; not a personal photo of Antara."
+  },
+  {
+    "file": "courtyard.jpg",
+    "source": "https://unsplash.com/photos/white-and-pink-flowers-on-white-concrete-building-eKVjrARZslM",
+    "image_url": "https://images.unsplash.com/photo-1601504410148-0c269aafd95c?auto=format&fit=max&w=900&q=85&fm=jpg",
+    "description": "A sunlit courtyard with bougainvillea",
+    "purpose": "Temporary stock photo placeholder; not a personal photo of Antara."
+  },
+  {
+    "file": "coast.jpg",
+    "source": "https://unsplash.com/fr/photos/plage-bord-de-mer-au-coucher-du-soleil-uQDRDqpYJHI",
+    "image_url": "https://images.unsplash.com/photo-1559494007-9f5847c49d94?auto=format&fit=max&w=900&q=85&fm=jpg",
+    "description": "Warm evening light on a beach",
+    "purpose": "Temporary stock photo placeholder; not a personal photo of Antara."
+  },
+  {
+    "file": "balcony.jpg",
+    "source": "https://unsplash.com/es/fotos/un-gran-edificio-con-balcon-y-balcones-PUOvyMWzWiE",
+    "image_url": "https://images.unsplash.com/photo-1642382218872-421756d85f7d?auto=format&fit=max&w=900&q=85&fm=jpg",
+    "description": "Carved balconies and bright pink flowers",
+    "purpose": "Temporary stock photo placeholder; not a personal photo of Antara."
+  }
+]

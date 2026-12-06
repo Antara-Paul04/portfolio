@@ -12,6 +12,7 @@
   --red:        #E03F21;
   --crimson:    #A8143C;
   --ink-60:     rgba(0, 0, 0, 0.6);
+  --font-heading: "Archivo Narrow", "Arial Narrow", Arial, sans-serif;
 
   --pad-x:      clamp(20px, 4.63vw, 76px);   /* 70px @ 1512 */
   --nav-size:   clamp(13px, 1.323vw, 22px);  /* 20px @ 1512 */
@@ -176,6 +177,7 @@ main,
 
 .site-header__mark { margin: 0; }
 .site-header__mark span { color: var(--crimson); }
+.site-header__mark .site-header__credit { color: inherit; }
 
 .site-nav {
   display: flex;
@@ -188,10 +190,37 @@ main,
   height: auto;
 }
 
+/* Quiet, opt-in audio control; also available inside the project dialog. */
+.sound-toggle {
+  position: fixed;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid rgba(26,26,26,.2);
+  border-radius: 24px;
+  background: var(--cream);
+  color: #38352f;
+  font: 500 15px/1.2 var(--font-heading);
+  cursor: pointer;
+}
+.sound-toggle[hidden] { display: none; }
+.sound-toggle svg { width: 18px; height: 18px; }
+.sound-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.sound-toggle__waves, .sound-toggle[aria-pressed="true"] .sound-toggle__mute { display: none; }
+.sound-toggle[aria-pressed="true"] .sound-toggle__waves { display: block; }
+
+
 /* ==================================================================== hero */
 
 .hero { overflow: hidden; }
 .hero > .fit-in { overflow: visible; }
+
 
 .word {
   position: absolute;
@@ -215,367 +244,331 @@ main,
 /* The strip's canvas is what blends onto the gold plate underneath —
    keeping the blend on .fit-in (not on the photo) preserves the backdrop. */
 .strip > .fit-in { mix-blend-mode: overlay; }
+/* The gold plate is a sibling, outside the clipped photo strip.
+   Blend the strip itself so the native and cached artwork match. */
+.hero__color-stage .strip, .hero__sketch-stage .strip { mix-blend-mode: overlay; }
+.hero__color-stage .strip > .fit-in, .hero__sketch-stage .strip > .fit-in { mix-blend-mode: normal; }
 
 .strip__photo { position: absolute; }
 
 .photo { position: absolute; overflow: hidden; }
-.photo > img { position: absolute; max-width: none; }
+.photo > img, .photo > svg { position: absolute; max-width: none; }
+.strip--right .photo { overflow: visible; }
+/* Face and continuous hair share one vector surface. Its join is inside the
+   SVG so the intro snapshot and live hover use the exact same geometry. */
+.portrait-lotus-motion { position: absolute; inset: 0; }
+.portrait-lotus-motion img, .portrait-lotus-motion svg { position: absolute; max-width: none; }
+.portrait-lotus-arm { transform-origin: 73.627845% 97.65625%; }
+/* The small live strip sits above the cached lettering. Its original alpha
+   still blends onto the gold beneath; only the arm rotates on hover. */
+.hero-interaction-surface { position: absolute; inset: 0; pointer-events: none; isolation: isolate; }
+.hero-interaction-surface > .hero-lotus-live { position: absolute; pointer-events: none; background: transparent; mix-blend-mode: overlay; }
+.hero-interaction-surface > .hero-lotus-live > .fit-in { mix-blend-mode: normal; }
+.hero-interaction-surface > .hero-lotus-live[hidden] { display: none; }
 
-/* ------------------------------------------------- hero build-on sequence */
-/* Each wordmark draws itself the way it was made: construction lines first,
-   then the letterform outline, then the colour. Every stage is one clip-path
-   wipe across the whole word, so the strokes read as being laid down rather
-   than each little mark popping separately.
-   Deliberately pure CSS with animation-fill-mode: both — no class toggle and
-   no JS. A script that fails to run can then never strand the hero hidden;
-   the worst case is the wipe playing while a late image decodes. */
-
+/* Actual vector strokes, then a broad pencil-like fill. Final artwork is the
+   default: JavaScript and reduced-motion users never depend on an intro. */
 .stage { position: absolute; inset: 0; }
-
+/* The pencil settles with each word's final colour strokes. Keep the same
+   compositing layer through completion so Safari does not re-rasterise it. */
+.hero .word .stage[data-stage="1"],
+.hero .word .stage[data-stage="2"] {
+  opacity: 0;
+  transform: translateZ(0);
+}
+@keyframes pencil-settle {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.hero.is-drawing > .hero__color-stage .word .stage[data-stage="1"],
+.hero.is-drawing > .hero__color-stage .word .stage[data-stage="2"] {
+  animation: pencil-settle 360ms ease-in-out both;
+  /* Colour: 2200ms delay + 3100ms drawing, offset by each word's --wd. */
+  animation-delay: calc(4940ms + var(--wd));
+}
 .word { --wd: 0ms; }
-.word--creator { --wd: 320ms; }
-.word--builder { --wd: 640ms; }
-
-@keyframes stage-draw {
-  from { clip-path: inset(0 100% 0 0); }
-  to   { clip-path: inset(0 -2% 0 0); }
+.word--creator { --wd: 220ms; }
+.word--builder { --wd: 440ms; }
+.art > .motion-svg,
+.art__rot > .motion-svg {
+  position: absolute;
+  inset: var(--t, 0) var(--r, 0) var(--b, 0) var(--l, 0);
+  width: auto;
+  height: auto;
+  max-width: none;
+  display: block;
+  pointer-events: none;
 }
+/* Soft graphite stays consistent during the intro and cursor reveal. */
+.sketch-stroke { stroke: #6f6c64; stroke-opacity: .72; }
+.sketch-echo {
+  fill: none;
+  stroke: #77736b;
+  stroke-width: .72;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-opacity: .25;
+  vector-effect: non-scaling-stroke;
+}
+.sketch-hatch {
+  fill: none;
+  stroke: #77736b;
+  stroke-width: .62;
+  stroke-linecap: round;
+  stroke-opacity: .28;
+  vector-effect: non-scaling-stroke;
+}
+.paint-layer { mask: none; }
 
-@keyframes stage-fade {
+@keyframes pencil-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pencil-detail {
   from { opacity: 0; }
-  to   { opacity: 1; }
+  to { opacity: 1; }
+}
+@keyframes ink-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scribble-color {
+  0% { stroke-dashoffset: 1; }
+  18% { stroke-dashoffset: .88; }
+  38% { stroke-dashoffset: .60; }
+  49% { stroke-dashoffset: .53; }
+  72% { stroke-dashoffset: .23; }
+  86% { stroke-dashoffset: .16; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes stem-grow {
+  from { stroke-dashoffset: var(--stem-from, 1); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes leaf-open {
+  0% { transform: rotate(var(--fold)) scale(.02,.08); }
+  72% { transform: rotate(-2deg) scale(1.025,1.04); }
+  100% { transform: none; }
+}
+@keyframes petal-open {
+  0% { transform: rotate(var(--fold)) scale(.015,.055); }
+  70% { transform: rotate(-2deg) scale(1.035,1.025); }
+  100% { transform: none; }
+}
+@keyframes flower-heart {
+  from { transform: scale(.01); }
+  to { transform: none; }
+}
+@keyframes sparkle-draw {
+  from { transform: scale(.01) rotate(-22deg); }
+  to { transform: none; }
 }
 
-.hero .stage { animation: stage-draw 800ms cubic-bezier(0.65, 0, 0.35, 1) both; }
-.hero .stage[data-stage="1"] { animation-delay: calc(var(--wd) + 120ms);  animation-duration: 620ms; }
-.hero .stage[data-stage="2"] { animation-delay: calc(var(--wd) + 640ms);  animation-duration: 860ms; }
-.hero .stage[data-stage="3"] { animation-delay: calc(var(--wd) + 1400ms); animation-duration: 900ms; }
-
-.site-header { animation: stage-fade 700ms ease both; }
-
-/* Each gold band opens as one object: the plate and the photo inside it wipe
-   on the same curve, duration and delay, so the box and the image reveal
-   together rather than the box fading in first.
-   The wipe goes on the strip's .fit-in — the element that already carries the
-   overlay blend. Animating clip-path on the photo inside it promotes that to
-   its own layer, which escapes .strip's overflow clip and drops the blend,
-   leaving a raw full-colour sliver past the strip edge. .fit-in is already a
-   stacking context, so clipping it changes nothing about the blend. */
-.hero .plate,
-.hero .strip > .fit-in {
-  animation: stage-draw 900ms cubic-bezier(0.65, 0, 0.35, 1) both;
+.hero.is-drawing .guide-stroke {
+  stroke-dasharray: 1;
+  animation: pencil-draw 750ms ease-out both;
+  animation-delay: calc(100ms + var(--wd) + var(--stroke-delay));
 }
-/* Must match .hero .plate's specificity — the shorthand above resets
-   animation-delay, so a bare .plate--right would lose the cascade. */
-.hero .plate--right,
-.hero .strip--right > .fit-in { animation-delay: 1500ms; }
-.hero .plate--left,
-.hero .strip--left  > .fit-in { animation-delay: 1900ms; }
-
-/* -------------------------------------------------- ornament entrances */
-/* The flowers, sparkles and diamond get their own entrance instead of
-   being sliced by the colour wipe: flowers grow out of their stem with a
-   small overshoot, sparkles twinkle in a beat later. Delays ride on the
-   word's --wd so the cascade order is preserved.
-   --o  : transform-origin (the stem/attachment point)
-   --od : extra per-ornament delay for staggering twins */
-
-.art--bloom img,
-.art--pop img { opacity: 0; }
-
-@keyframes orn-bloom {
-  0%   { opacity: 0; transform: scale(0.55) rotate(-5deg); }
-  100% { opacity: 1; transform: scale(1)    rotate(0deg); }
+.hero.is-drawing .sketch-stroke {
+  stroke-dasharray: 1;
+  animation: pencil-draw 1350ms cubic-bezier(.45,.05,.3,1) both;
+  animation-delay: calc(400ms + var(--wd) + var(--stroke-delay));
+}
+.hero.is-drawing .sketch-echo {
+  stroke-dasharray: 1;
+  animation: pencil-draw 1050ms cubic-bezier(.42,.05,.32,1) both;
+  animation-delay: calc(720ms + var(--wd) + var(--stroke-delay));
+}
+.hero.is-drawing .sketch-hatch-group {
+  opacity: 0;
+  animation: pencil-detail 520ms ease-out both;
+  animation-delay: calc(1820ms + var(--wd));
+}
+/* A loose, curved scribble draws all the color layers together. */
+.word-color { position: absolute; inset: 0; }
+.scribble-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.has-scribble-canvas { mask-image: none !important; background: transparent !important; }
+.has-scribble-canvas > :not(.scribble-canvas) { visibility: hidden !important; }
+.hero.has-canvas-scribble .scribble-stroke { animation: none !important; }
+.hero .paint-layer { mask: none; clip-path: none; }
+.hero .scribble-stroke {
+  fill: none; stroke: white; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 0;
+}
+.hero.is-drawing .scribble-stroke {
+  animation: scribble-color 3100ms linear both;
+  animation-delay: var(--fill-start,2200ms);
+  transition: none;
 }
 
-@keyframes orn-pop {
-  0%   { opacity: 0; transform: scale(0.4)  rotate(-30deg); }
-  100% { opacity: 1; transform: scale(1)    rotate(0deg); }
+.hero .bloom-ink { opacity: 0; }
+.hero .bloom-ink,.hero .bloom-color { transition: opacity 900ms ease; }
+.bloom-petal,.bloom-heart,.bloom-leaf { transform-box: view-box; }
+.hero.is-drawing .bloom-stem {
+  stroke-dasharray: 1;
+  animation: stem-grow 1050ms cubic-bezier(.4,0,.3,1) both;
+  animation-delay: calc(1700ms + var(--wd) + var(--stem-delay));
+}
+.hero.is-drawing .bloom-leaf {
+  animation: leaf-open 1050ms cubic-bezier(.22,.6,.25,1) both;
+  animation-delay: calc(2220ms + var(--wd) + var(--leaf-delay));
+}
+.hero.is-drawing .bloom-petal {
+  animation: petal-open 1450ms cubic-bezier(.22,.6,.25,1) both;
+  animation-delay: calc(2550ms + var(--wd) + var(--petal-delay));
+}
+.hero.is-drawing .bloom-heart {
+  animation: flower-heart 1100ms cubic-bezier(.22,.6,.25,1) both;
+  animation-delay: calc(2900ms + var(--wd));
+}
+.hero.is-drawing .art--pop .hero-vector-color {
+  transform-origin: 50% 70%;
+  animation: sparkle-draw 950ms cubic-bezier(.22,1,.36,1) both;
+  animation-delay: calc(3100ms + var(--wd) + var(--od,0ms));
+}
+@media(prefers-reduced-motion:reduce) {
+  .hero .scribble-stroke { animation: none !important; transition: none; stroke-dashoffset: 0; }
+
+  .hero .bloom-color,.hero .bloom-ink { transition: none; }
 }
 
-.art--bloom img {
-  transform-origin: var(--o, 50% 100%);
-  animation: orn-bloom 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--wd) + 2300ms + var(--od, 0ms));
-}
+/* The reveal is a textured, merging mask on the existing color layer. */
+.liquid-mask-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
 
-.art--pop img {
-  transform-origin: 50% 50%;
-  animation: orn-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--wd) + 2650ms + var(--od, 0ms));
+
+.sketch-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  contain: layout style;
 }
+.sketch-cursor.is-visible { opacity: 1; }
+.sketch-cursor__ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4px;
+  height: 4px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--crimson);
+  transform: translate(-50%, -50%);
+}
+.sketch-cursor__ring::after { display: none; }
+.sketch-cursor.is-link .sketch-cursor__ring {
+  width: 42px;
+  height: 42px;
+  border-color: var(--gold);
+  background: var(--gold);
+}
+.sketch-cursor.is-link .sketch-cursor__ring::after {
+  display: block;
+  content: '\2197';
+  width: auto;
+  height: auto;
+  background: none;
+  color: #6a162c;
+  font: 22px/1 Arial, sans-serif;
+}
+.site-footer a {
+  transition: color 160ms ease, text-underline-offset 160ms ease;
+}
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.site-footer a:focus-visible { outline: 1px dashed var(--gold); outline-offset: 5px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .art--bloom img,
-  .art--pop img { animation: none; opacity: 1; }
+  .hero.is-drawing *, .hero.is-drawing *::before, .hero.is-drawing *::after { animation: none !important; }
+  .hero.is-drawing .paint-layer { mask: none; }
+  .hero .guide-stroke, .hero .sketch-stroke, .hero .paint-stroke { stroke-dashoffset: 0; }
+  .sketch-cursor { display: none; }
+  .word, .site-footer a { transition: none; }
+  .word.is-inspected .stage[data-stage="3"] { mask-image: none; }
+  .can-sketch .hero.is-ready .word { cursor: auto; }
+  .can-sketch .site-footer a { cursor: pointer; }
 }
 
-/* Intro over — hand the elements back to the normal paint path. */
-.hero-settled .hero .stage,
-.hero-settled .hero .plate,
-.hero-settled .hero .strip > .fit-in,
-.hero-settled .site-header {
-  animation: none;
-  clip-path: none;
-  opacity: 1;
-}
-
-/* Nothing to build up to for people who'd rather not watch it. */
-@media (prefers-reduced-motion: reduce) {
-  .hero .stage,
-  .hero .plate,
-  .hero .strip > .fit-in,
-  .site-header { animation: none; }
-}
 
 /* ================================================================== works */
-/* The works band is a row of tickets. One is open — artwork panel and text —
-   the rest are collapsed into narrow stubs carrying their title vertically
-   and their number at the foot, with scalloped stub edges. Opening one is a
-   width change only: DOM order is fixed, content never reflows, it's revealed
-   by the growing edge while the stub's label crossfades away. */
-
 .works {
   position: relative;
-  padding: clamp(56px, 8vw, 130px) var(--pad-x) clamp(64px, 8vw, 130px);
-}
-
-.works__head {
-  text-align: center;
-  margin-bottom: clamp(36px, 4.6vw, 72px);
-}
-
-.works__kicker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(10px, 1.3vw, 20px);
-  margin: 0 0 clamp(14px, 2vw, 26px);
-  font-size: clamp(12px, 1.06vw, 18px);
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--ink-60);
-}
-.works__kicker img { width: clamp(16px, 1.6vw, 26px); height: auto; }
-
-/* The bar over the title is the wordmarks' shirorekha, borrowed. */
-.works__title {
-  display: inline-block;
-  margin: 0;
-  padding-top: clamp(10px, 1.2vw, 18px);
-  border-top: clamp(8px, 1vw, 15px) solid var(--orange);
-  font-size: clamp(30px, 3.6vw, 56px);
-  font-weight: 700;
-  line-height: 1;
-  text-transform: uppercase;
-  color: var(--red);
-}
-
-/* ------------------------------------------------------------ the row */
-
-.tickets {
-  --stub: clamp(52px, 4.8vw, 72px);
-  --gap: 10px;
-  --h: clamp(300px, 30vw, 440px);
-  --ease: cubic-bezier(0.65, 0, 0.35, 1);
-  display: flex;
-  gap: var(--gap);
-  height: var(--h);
-  max-width: 1180px;
-  margin: 0 auto;
-}
-
-.ticket {
-  --sc: 6px;    /* scallop radius */
-  --sp: 20px;   /* scallop pitch  */
-  position: relative;
-  flex: 0 0 auto;
-  width: var(--stub);
-  height: 100%;
+  height: 100svh;
+  min-height: 480px;
   overflow: hidden;
-  background: var(--tone);
-  color: var(--on);
-  transition: width 520ms var(--ease);
-  /* scalloped stub edges, left and right only */
-  -webkit-mask:
-    linear-gradient(#000 0 0) center / calc(100% - var(--sc) * 4 + 1px) 100% no-repeat,
-    radial-gradient(circle var(--sc) at 0 calc(var(--sp) / 2), transparent 98%, #000) left top / calc(var(--sc) * 2) var(--sp) repeat-y,
-    radial-gradient(circle var(--sc) at 100% calc(var(--sp) / 2), transparent 98%, #000) right top / calc(var(--sc) * 2) var(--sp) repeat-y;
-  mask:
-    linear-gradient(#000 0 0) center / calc(100% - var(--sc) * 4 + 1px) 100% no-repeat,
-    radial-gradient(circle var(--sc) at 0 calc(var(--sp) / 2), transparent 98%, #000) left top / calc(var(--sc) * 2) var(--sp) repeat-y,
-    radial-gradient(circle var(--sc) at 100% calc(var(--sp) / 2), transparent 98%, #000) right top / calc(var(--sc) * 2) var(--sp) repeat-y;
+  background: transparent;
+  scroll-margin-top: 0;
 }
-.ticket.is-open {
-  width: calc(100% - (var(--n) - 1) * (var(--stub) + var(--gap)));
-}
-
-.ticket--gold    { --tone: var(--gold);    --on: #1a1a1a; --on-soft: rgba(26, 26, 26, 0.72); }
-.ticket--orange  { --tone: var(--orange);  --on: #1a1a1a; --on-soft: rgba(26, 26, 26, 0.72); }
-.ticket--red     { --tone: var(--red);     --on: #FAF3E1; --on-soft: rgba(250, 243, 225, 0.8); }
-.ticket--crimson { --tone: var(--crimson); --on: #FAF3E1; --on-soft: rgba(250, 243, 225, 0.8); }
-
-/* ------------------------------------------------------------ the stub */
-
-.ticket__stub {
+.project-reel {
   position: absolute;
   inset: 0;
-  width: var(--stub);
-  margin: 0;
-  padding: clamp(14px, 1.4vw, 20px) 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.project-reel.is-over-card { cursor: pointer; }
+.project-reel.is-dragging { cursor: grabbing; }
+.project-reel:focus { outline: none; }
+.project-card { position: absolute; left: 0; top: 0; width: 36vw; aspect-ratio: 3/2; }
+.project-card__image { width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; background: var(--cream); }
+.project-card__image img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.project-card__image--ente { background: #fff; }
+.project-card__image--ente img { object-fit: contain; }
+.project-card__image--bonsai { background: #DFE4DE; }
+.project-card__image--bonsai img { object-fit: contain; }
+.project-card__image--rewind { position: relative; background: #F7F1DF; }
+.project-card__image--rewind img { position: absolute; width: auto; height: 70%; top: 15%; object-fit: contain; }
+.project-card__image--rewind .rewind-cover { height: 82.5%; top: 8.75%; left: 50%; transform: translateX(-50%); }
+.project-card__image--rewind .rewind-uploads { left: 11.6667%; }
+.project-card__image--rewind .rewind-passport { right: 11.6667%; }
+.project-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.works.has-paper .project-card { opacity: 0; pointer-events: none; }
+.project-caption {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--card-bottom, 70%) + 20px);
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  max-width: 90%;
   border: 0;
   background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  opacity: 1;
-  transition: opacity 240ms ease 200ms;
-}
-.ticket.is-open .ticket__stub {
-  opacity: 0;
-  pointer-events: none;
-  transition-delay: 0ms;
-}
-.ticket__stub-title {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);      /* reads bottom-to-top, like the reference */
-  font-size: clamp(14px, 1.25vw, 19px);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  max-height: calc(100% - 2.5em);
-}
-.ticket__stub-num {
-  font-size: clamp(12px, 1vw, 15px);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-}
-.ticket__stub:focus-visible { outline: 2px solid var(--on); outline-offset: -6px; }
-
-/* ------------------------------------------------------------ the body */
-/* Sized to the OPEN width up front so nothing reflows during the grow —
-   the ticket's overflow just reveals it. */
-
-.ticket__body {
-  position: absolute;
-  inset: 0;
-  width: calc(1180px - (var(--n) - 1) * (var(--stub) + var(--gap)));
-  max-width: calc(100vw - 2 * var(--pad-x) - (var(--n) - 1) * (var(--stub) + var(--gap)));
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  opacity: 0;
-  pointer-events: none;   /* invisible, but it paints above the stub — must not eat its clicks */
-  transition: opacity 220ms ease 0ms;
-}
-.ticket.is-open .ticket__body {
-  opacity: 1;
-  pointer-events: auto;
-  transition-delay: 240ms;
-}
-
-.ticket__art {
-  position: relative;
-  overflow: hidden;
-}
-.ticket__art > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  mix-blend-mode: overlay;        /* the hero's duotone onto the ticket colour */
-}
-.ticket__art > .ticket__full {
-  mix-blend-mode: normal;
-  opacity: 0;
-  transition: opacity 320ms ease;
-}
-.ticket__art:hover > .ticket__full { opacity: 1; }
-.ticket__art > .ticket__orn {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: clamp(64px, 7vw, 110px);
-  height: clamp(64px, 7vw, 110px);
-  object-fit: contain;
-  mix-blend-mode: normal;
-}
-
-.ticket__text {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(24px, 2.8vw, 44px) clamp(24px, 3vw, 48px);
-}
-
-.ticket__meta {
-  margin: 0 0 clamp(10px, 1.1vw, 16px);
-  font-size: clamp(12px, 1vw, 15px);
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--on-soft);
-}
-.ticket__title {
-  margin: 0 0 clamp(10px, 1.1vw, 16px);
-  font-size: clamp(24px, 2.4vw, 38px);
-  font-weight: 700;
-  line-height: 1.02;
-  text-transform: uppercase;
-}
-.ticket__desc {
-  margin: 0 0 clamp(18px, 2vw, 30px);
-  max-width: 40ch;
-  font-size: clamp(15px, 1.15vw, 18px);
-  line-height: 1.5;
-  color: var(--on-soft);
-}
-.ticket__cta {
-  align-self: flex-start;
-  padding: 0.7em 1.2em;
-  border: 1.5px solid currentColor;
-  font-size: clamp(12px, 1vw, 15px);
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  transition: background 200ms ease, color 200ms ease;
-}
-.ticket__cta:hover { background: var(--on); color: var(--tone); text-decoration: none; }
-.ticket__cta .arr { display: inline-block; transition: transform 250ms ease; }
-.ticket__cta:hover .arr { transform: translateX(6px); }
-
-/* ------------------------------------------------------------ the arrows */
-
-.tickets__nav {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  max-width: 1180px;
-  margin: clamp(16px, 1.8vw, 26px) auto 0;
-}
-.tickets__btn {
-  width: clamp(40px, 3.4vw, 50px);
-  height: clamp(40px, 3.4vw, 50px);
-  border: 1.5px solid rgba(26, 26, 26, 0.55);
-  border-radius: 50%;
-  background: none;
   color: #1a1a1a;
-  font-size: clamp(16px, 1.3vw, 20px);
+  font: 400 26px/1.2 "Archivo Narrow", "Arial Narrow", Arial, sans-serif;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 240ms ease, visibility 240ms;
   cursor: pointer;
-  transition: background 200ms ease, color 200ms ease, border-color 200ms ease;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
 }
-.tickets__btn:hover { background: var(--red); border-color: var(--red); color: #FAF3E1; }
-
-@media (prefers-reduced-motion: reduce) {
-  .ticket, .ticket__stub, .ticket__body, .ticket__full, .ticket__cta .arr { transition: none; }
+.project-caption__description {
+  max-width: 36em;
+  font-size: 17px;
+  line-height: 1.35;
+  color: #514b40;
+  text-wrap: balance;
 }
+.project-caption.is-settled { opacity: 1; visibility: visible; }
+@media(max-width:1200px) { .project-caption { font-size: 24px; } }
+@media(max-width:700px) { .project-caption { font-size: 21px; width: max-content; max-width: 94%; padding-inline: 8px; } }
+@media(prefers-reduced-motion:reduce) { .project-caption { transition: none; } }
 
 /* ================================================================== footer */
 
@@ -587,6 +580,8 @@ main,
 .site-footer {
   --wave-h: clamp(14px, 2.1vw, 34px);
   position: relative;
+  /* Keep the breathing room outside the slot that drives the parallax. */
+  margin-top: clamp(96px, 16svh, 192px);
   color: #fff;
   overflow: hidden;
   view-timeline-name: --footer-slot;
@@ -756,40 +751,59 @@ main,
 .footer-meta p { margin: 0; }
 
 /* ============================================================ small screens */
-/* The hero can't shrink to a phone at 1:1 and stay readable, so the three
-   wordmarks and the two photo strips reflow into a single column, each
-   scaled to the viewport on its own.                                        */
+/* Recompose the artwork for a portrait screen. The illustration strips
+   sit between the lettering, with the same alternating rhythm as desktop. */
 
 @media (max-width: 860px) {
 
-  /* stays `relative` so it keeps its z-index above the grain overlay */
+  :root { --pad-x: 20px; }
+  .page-texture { background-size: 240px 120px; background-position: -20px 0; }
   .site-header {
     position: relative;
     top: auto;
-    padding: 22px 16px;
-    flex-wrap: wrap;
-    gap: 10px 16px;
-    font-size: 13px;
+    padding: max(16px, env(safe-area-inset-top)) 20px 12px;
+    flex-wrap: nowrap;
+    gap: 16px;
+    font-size: 15px;
+    color: #39362f;
   }
-  .site-nav { gap: 10px; }
-  .site-nav__star { width: 14px; }
+  .site-header__mark { flex-shrink: 0; line-height: 1.25; }
+  .site-header__mark .site-header__credit { display: block; font-size: 11px; letter-spacing: .06em; }
+  .site-header__mark > span:last-child { font-size: 17px; }
+  .site-nav { gap: 18px; }
+  .site-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  .site-nav__star { display: none; }
+  @media (max-width: 360px) {
+    .site-nav { gap: 8px; font-size: 14px; }
+    .site-nav a { white-space: nowrap; }
+  }
 
-  .hero { aspect-ratio: auto; height: auto; padding: 8px 16px 48px; }
+  .hero {
+    --hero-bleed: max(20px, calc((100vw - 560px) / 2));
+    aspect-ratio: auto;
+    height: auto;
+    min-height: calc(100svh - 72px);
+    padding: 24px 0 72px;
+  }
 
   .hero > .fit-in {
-    position: static;
-    width: auto;
+    position: relative;
+    width: 100%;
+    padding-inline: var(--hero-bleed);
+    margin-inline: auto;
     height: auto;
     transform: none;
-    display: flex;
-    flex-direction: column;
-    gap: 26px;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    row-gap: 24px;
   }
 
-  .hero .plate { display: none; }
 
-  .word,
-  .strip {
+  /* Keep the gold backing on its original scribble layer. Its grid area and
+     dimensions match the portrait so both are revealed by the same stroke. */
+  .hero__stage > .plate,
+  .hero__stage > .word,
+  .hero__stage > .strip {
     position: relative;
     left: auto;
     top: auto;
@@ -798,20 +812,58 @@ main,
     aspect-ratio: var(--w) / var(--h);
   }
 
-  .strip { background: var(--gold); }
+  .hero__stage > .word--designer { grid-area: 1 / 1 / 2 / 13; z-index: 1; }
+  .hero__stage > .plate--right,
+  .hero__stage > .strip--right { grid-area: 2 / 4 / 3 / 13; margin-top: -6px; }
+  .hero__stage > .word--creator { grid-area: 3 / 1 / 4 / 12; margin-top: -8px; z-index: 1; }
+  .hero__stage > .plate--left,
+  .hero__stage > .strip--left { grid-area: 4 / 1 / 5 / 11; aspect-ratio: 764 / 162; }
+  .hero__stage > .word--builder { grid-area: 5 / 3 / 6 / 13; margin-top: -10px; z-index: 1; }
+  .hero__stage > .plate,
+  .hero__stage > .strip--right,
+  .hero__stage > .strip--left { width: calc(100% + var(--hero-bleed)); }
+  .hero__stage > .plate--left,
+  .hero__stage > .strip--left { margin-left: calc(-1 * var(--hero-bleed)); }
 
-  .tickets { flex-direction: column; height: auto; gap: 16px; }
-  .ticket, .ticket.is-open { width: 100%; }
-  .ticket__stub { display: none; }
-  .ticket__body {
-    position: static; width: auto; max-width: none; opacity: 1; pointer-events: auto;
-    grid-template-columns: 1fr;
+  /* Each section has its own viewport, with the card and caption centred
+     together. Native vertical scrolling remains available through the reel. */
+  .works { height: 100svh; min-height: 520px; }
+  .project-caption {
+    top: calc(var(--card-bottom, 65%) + 24px);
+    width: calc(100% - 40px);
+    max-width: 560px;
+    padding: 0;
+    font-size: 28px;
+    line-height: 1.15;
+    gap: 8px;
   }
-  .ticket__art { aspect-ratio: 664 / 380; }
-  .tickets__nav { display: none; }
+  .project-caption__description { max-width: 27em; font-size: 17px; line-height: 1.4; }
+  .site-footer { margin-top: clamp(72px, 12svh, 120px); --wave-h: 32px; }
+  /* Crop the original waves at their natural scale instead of squeezing
+     every scallop into the width of a phone. */
+  .site-footer__waves .wave { left: 50%; max-width: none; transform: translateX(-50%); }
+  .site-footer__waves .wave--front { width: 1513px; }
+  .site-footer__waves .wave--back { width: 1534px; }
+  .site-footer__rise { min-height: 100svh; display: flex; flex-direction: column; padding: 64px 24px max(76px, env(safe-area-inset-bottom)); }
+  .site-footer__inner { flex: 1; width: 100%; justify-content: space-between; gap: 36px; max-width: 560px; margin-inline: auto; }
+  .footer-top { flex-direction: column; gap: 36px; }
+  .footer-identity { width: 100%; gap: 18px; }
+  .footer-kicker { font-size: 18px; }
+  .footer-headline { width: 100%; min-width: 0; font-size: clamp(40px, 9.5vw, 58px); line-height: 1.02; text-wrap: balance; }
+  .footer-status { max-width: 100%; padding: 12px 16px; font-size: 12px; letter-spacing: .035em; line-height: 1.5; }
+  .footer-status img { flex-shrink: 0; }
+  .footer-columns { display: grid; grid-template-columns: .8fr 1.4fr; gap: 24px; width: 100%; min-width: 0; }
+  .footer-col { min-width: 0; gap: 0; }
+  .footer-col h2 { margin-bottom: 12px; font-size: 12px; }
+  .footer-col a { display: flex; align-items: center; min-height: 44px; font-size: 17px; overflow-wrap: anywhere; }
+  .footer-col a[href^="mailto:"] { font-size: clamp(14px, 4vw, 17px); }
+  .footer-meta { flex-direction: column; gap: 10px; font-size: 11px; letter-spacing: .035em; line-height: 1.5; }
 
-  .footer-top { flex-direction: column; }
-  .footer-columns { width: 100%; min-width: 0; }
+  /* A small fixed audio control leaves the artwork and reading column clear. */
+  body > .sound-toggle { left: auto; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: 44px; padding: 0; }
+  body > .sound-toggle [data-sound-label] { display: none; }
+  .project-preview .sound-toggle { position: absolute; top: 12px; bottom: auto; left: 20px; font-size: 14px; }
+
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -819,4 +871,72 @@ main,
   .site-nav a:hover { color: var(--crimson); }
 }
 
+/* The existing gallery canvas stays alive in the dialog's top layer. */
+html.project-is-open { overflow: hidden; }
+.project-preview { --paper-width: 78.125dvh; --details-width: 71dvh; position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--cream) url('../img/bg-tile.svg') repeat; background-size: 25.6484vw 12.7853vw; background-position: -2.7116vw var(--project-pattern-y,0px); color: var(--crimson); overflow: hidden; overscroll-behavior: contain; }
+.project-preview::backdrop { background: transparent; }
+.project-preview[open] { display: block; }
+.project-preview__stage { position: absolute; inset: 0; pointer-events: none; }
+.project-preview__paper { position: absolute; inset: 0 auto 0 0; width: var(--paper-width); background: var(--project-accent,var(--gold)); transform: scaleX(0); transform-origin: left; }
+.project-preview__content { position: absolute; left: var(--paper-width); top: 0; width: min(var(--details-width),calc(100% - var(--paper-width))); height: 100%; padding: 14.5dvh 30px 40px; background: transparent; text-align: center; opacity: 0; }
+.project-preview h2 { margin: 0; color: #1a1a1a; font: 400 clamp(44px,9dvh,76px)/1.12 var(--font-heading); letter-spacing: -1px; text-wrap: balance; }
+.project-preview h2 span { display: inline-block; white-space: pre; }
+.project-preview h2>span { white-space: nowrap; }
+.project-preview__subtitle { margin: 16px auto 0; max-width: 30em; color: #514b40; font: 400 20px/1.4 "Archivo Narrow","Arial Narrow",Arial,sans-serif; opacity: 0; }
+.project-preview__subtitle:empty { display: none; }
+.project-preview__mobile-image { display: none; margin: 50px 0 0; background: var(--project-paper,var(--cream)); }
+.project-preview__mobile-image img { width: 100%; height: auto; display: block; }
+.project-preview__close { position: fixed; z-index: 2; top: 8px; right: 8px; min-height: 44px; padding: 12px; border: 0; background: none; color: inherit; font: 600 14px/1.2 "Archivo Narrow","Arial Narrow",Arial,sans-serif; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
+.project-preview__close span { margin-left: 8px; }
+.project-preview__close:hover { text-decoration: underline; text-underline-offset: 5px; }
+.project-preview__close:focus-visible { outline: 1px solid currentColor; outline-offset: -3px; }
+.project-preview.is-mobile { overflow-y: auto; }
+.project-preview.is-mobile .project-preview__paper { display: none; }
+.project-preview.is-mobile .project-preview__content { position: relative; left: 0; width: 100%; min-height: 100%; height: auto; padding: 105px 20px 30px; }
+.project-preview.is-mobile h2 { font-size: clamp(44px,18vw,72px); letter-spacing: -1px; }
+.project-preview.is-mobile h2.has-long-word { font-size: clamp(40px,16vw,68px); }
+.project-preview.is-mobile .project-preview__mobile-image { display: block; }
+.project-preview.is-mobile .project-preview__stage { position: fixed; }
 
+.project-preview__content :is(h2,p), .site-footer p { cursor: text; }
+
+
+.hero-transition-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+.hero-render-canvas { position: absolute; pointer-events: none; }
+.hero-render-canvas[hidden] { display: none; }
+
+/* Hide the inactive stage when settled so its filters do no idle paint work. */
+.hero > .hero__sketch-stage {
+  pointer-events: none;
+  visibility: hidden;
+}
+.hero.is-drawing > .hero__color-stage { mask-image: none; }
+.hero.is-drawing > .hero__sketch-stage { visibility: hidden; }
+.hero .hero__sketch-stage * { animation: none !important; transition: none !important; }
+.hero .hero__sketch-stage .stage[data-stage="1"],
+.hero .hero__sketch-stage .stage[data-stage="2"] { opacity: 1; }
+/* The hover cache is built during the intro. Keep its pencil shading complete
+   even while the visible stage is still drawing that shading in. */
+.hero .hero__sketch-stage .sketch-hatch-group { opacity: 1; }
+.hero .hero__sketch-stage .bloom-ink { opacity: 0; }
+.hero .hero__sketch-stage .bloom-color { opacity: 1; }
+.hero .hero__sketch-stage .stage[data-stage="1"],
+.hero .hero__sketch-stage .stage[data-stage="2"] { transform: none; }
+.hero .hero__sketch-stage .guide-stroke,
+.hero .hero__sketch-stage .sketch-stroke,
+.hero .hero__sketch-stage .sketch-echo {
+  /* Safari applies normalised intro dashes differently when the SVG is
+     rasterised at Retina scale. The finished hover artwork is never dashed. */
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+}
+.hero .hero__sketch-stage .word-color,
+.hero .hero__sketch-stage .bar { visibility: hidden; }
+@media (max-width:860px) {
+  .hero > .hero__sketch-stage { position: absolute; top: 24px; left: 0; width: 100%; transform: none; }
+  .project-preview { background-size: 240px 120px; background-position-x: -20px; }
+  .project-preview.is-mobile .project-preview__content { padding: 88px 24px 36px; text-align: left; }
+  .project-preview.is-mobile h2, .project-preview.is-mobile h2.has-long-word { max-width: 12ch; font-size: clamp(40px, 11vw, 64px); line-height: 1.05; letter-spacing: -.02em; }
+  .project-preview.is-mobile .project-preview__subtitle { margin: 18px 0 0; font-size: 18px; }
+  .project-preview__close { top: max(12px, env(safe-area-inset-top)); right: 12px; }
+}

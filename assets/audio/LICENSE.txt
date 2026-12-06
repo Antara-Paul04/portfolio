@@ -1,0 +1,34 @@
+project-paper.wav
+
+Source: "paper - folding 01.wav" by Anthousai, August 4, 2017
+Source page: https://freesound.org/people/Anthousai/sounds/398896/
+Downloaded preview: https://cdn.freesound.org/previews/398/398896_5923045-hq.mp3
+License: Creative Commons CC0 1.0 Universal
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Retrieved: 2026-11-07
+
+The creator describes folding a piece of paper, recorded with a Tascam DR-40.
+This is a real recording; no generated noise or synthesized sound is added.
+
+Edits: 6.615–6.760 second excerpt; mono 44.1 kHz PCM;
+160 Hz high-pass and 6.5 kHz low-pass; DC removal; 4 ms fade in,
+18 ms fade out; normalized to -16 dBFS sample peak.
+CC0 does not require attribution; this provenance is retained voluntarily.
+
+
+chain-jingle.wav (current tap sound)
+
+Source: "Small metal chain jingle" by cbrews, March 1, 2025
+Source page: https://freesound.org/people/cbrews/sounds/790544/
+Downloaded preview: https://cdn.freesound.org/previews/790/790544_801741-hq.mp3
+License: Creative Commons CC0 1.0 Universal
+License URL: https://creativecommons.org/publicdomain/zero/1.0/
+Retrieved: 2026-11-07
+
+Creator description: Small metal chain, light jingling sound; recorded
+with a Tascam DR40X. This is the actual recording, not a synthesized imitation.
+
+Edits: 0.565–0.995 second excerpt (430 ms), original stereo and 44.1 kHz;
+DC removal, 4 ms fade in, 40 ms tail fade, -15 dBFS sample peak.
+No pitch change, added effects, artificial reverb, or generated noise.
+CC0 does not require attribution; provenance is retained voluntarily.

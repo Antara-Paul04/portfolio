@@ -1,0 +1,4 @@
+# machine-local tool caches, not part of the site
+.wrangler/
+.claude/
+.DS_Store
